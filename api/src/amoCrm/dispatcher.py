@@ -3,7 +3,7 @@ from amocrm.v2.exceptions import NotFound
 from pprint import pprint
 from pydantic import BaseModel
 from amocrm.v2.entity import custom_field
-from .chat_relay import send_message_to_amo, link_chat_to_contact
+from .chat_relay import send_message_to_amo, link_chat_to_entity
 
 # === ВАШИ ID ПОЛЕЙ ===
 CONTACT_TG_USERNAME_ID: int = 892799
@@ -67,7 +67,7 @@ def create_contact_and_lead(data: TelegramFormReceive):
         conversation_id=data.tg_id
     )
     # Привязываем чат к контакту
-    link_chat_to_contact(contact.id, data.tg_id)
+    link_chat_to_entity(contact.id, "contacts", data.tg_id)
     
     # Теги для контакта
     try:
@@ -94,6 +94,9 @@ def create_contact_and_lead(data: TelegramFormReceive):
     # Теперь, когда у сделки есть ID, можно привязывать контакт
     print("🔗 Привязываем контакт...")
     lead.contacts.append(contact)
+
+    # Привязываем чат к сделке, чтобы чат отображался и в карточке сделки
+    link_chat_to_entity(lead.id, "leads", data.tg_id)
     
     # И добавлять теги
     lead.tags.add("tg_bot_api")
@@ -123,4 +126,3 @@ def inspect_contact_full(contact_id):
 
     except NotFound:
         print(f"❌ Контакт с ID {contact_id} не найден.")
-

@@ -81,41 +81,43 @@ def send_message_to_amo(sender_id, sender_name, message_text, conversation_id, m
         print(f"Exception during relay: {e}")
         return False
 
-def link_chat_to_contact(contact_id, conversation_id):
+def link_chat_to_entity(entity_id, entity_type, conversation_id):
     """
-    Links an existing chat (conversation_id) to an AmoCRM contact.
-    Uses API v4 POST /api/v4/contacts/{contact_id}/chats
+    Links an existing chat (conversation_id) to an AmoCRM entity.
+    Uses API v4 POST /api/v4/chats/{chat_id}/links
     """
     scope_id = settings.amoChatScopeID
     if not scope_id:
+        print("Error: amoChatScopeID is not set in config.")
         return False
-        
+
     try:
         access_token = tokens.default_token_manager.get_access_token()
     except Exception as e:
         print(f"Error getting access token for linking: {e}")
         return False
-        
-    url = f"https://{settings.amoSubdomain}.amocrm.ru/api/v4/contacts/{contact_id}/chats"
-    
+
+    url = f"https://{settings.amoSubdomain}.amocrm.ru/api/v4/chats/{conversation_id}/links"
+
     body = [
         {
-            "chat_id": str(conversation_id),
+            "to_entity_id": int(entity_id),
+            "to_entity_type": entity_type,
             "scope_id": scope_id
         }
     ]
-    
+
     headers = {
         "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json"
     }
-    
-    print(f"Linking chat to contact: {url}")
+
+    print(f"Linking chat to {entity_type} {entity_id}: {url}")
     try:
         with httpx.Client(follow_redirects=True) as client:
             response = client.post(url, headers=headers, json=body)
             if response.status_code in [200, 201, 204]:
-                print(f"Chat {conversation_id} linked to contact {contact_id}")
+                print(f"Chat {conversation_id} linked to {entity_type} {entity_id}")
                 return True
             else:
                 print(f"Error linking chat: {response.status_code} {response.text}")
